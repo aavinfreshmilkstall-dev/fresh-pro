@@ -74,19 +74,11 @@ async function uploadDriveDb(fileId) {
   const metadata = { name: DRIVE_FILENAME, mimeType: 'application/json' };
   const boundary = '-------aavin_pro_v2_boundary';
   const body =
-    `--${boundary}
-Content-Type: application/json; charset=UTF-8
-
-` +
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
     JSON.stringify(metadata) +
-    `
---${boundary}
-Content-Type: application/json
-
-` +
+    `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
     JSON.stringify(DB) +
-    `
---${boundary}--`;
+    `\r\n--${boundary}--`;
 
   const url = fileId
     ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
