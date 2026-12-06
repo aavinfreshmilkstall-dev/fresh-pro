@@ -16,7 +16,6 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Ensure today's default subscriptions are populated automatically on startup
   syncDailyRouteFromSubscriptions(selectedDate);
   applyDeliveryBoyUI();
   renderAll();
@@ -85,12 +84,10 @@ window.renderAll = function() {
   }
 };
 
-// ---------------- TAB 1: DAILY DELIVERY ROUTE (STREET GROUPED + 1-TAP) ----------------
 function renderRouteView() {
   const log = DB.dailyLogs[selectedDate] || { entries: {} };
   const entries = log.entries || {};
 
-  // Populate street filter dropdown
   const streetSelect = document.getElementById('streetFilter');
   const streets = ['ALL', ...(DB.settings.streets || [])];
   streetSelect.innerHTML = streets.map(s => `<option value="${s}" ${selectedStreetFilter === s ? 'selected' : ''}>${s === 'ALL' ? 'All Streets' : s}</option>`).join('');
@@ -258,7 +255,6 @@ window.saveExtraItem = function(custId) {
   renderAll();
 };
 
-// ---------------- TAB 2: MORNING LOAD COUNTER ----------------
 function renderMorningLoadView() {
   const load = getMorningLoadSummary(selectedDate);
   const tbody = document.getElementById('morningLoadBody');
@@ -288,19 +284,16 @@ function renderMorningLoadView() {
 
 window.copyMorningLoadWhatsApp = function() {
   const load = getMorningLoadSummary(selectedDate);
-  let msg = `*${DB.settings.stallName} - Morning Load (${selectedDate})*
-`;
+  let msg = `*${DB.settings.stallName} - Morning Load (${selectedDate})*\n`;
   load.forEach(r => {
     const crates = Math.floor(r.totalQty / r.crateSize);
     const loose = r.totalQty % r.crateSize;
-    msg += `• ${r.name}: *${r.totalQty}* (${crates} Cr + ${loose} Pkt)
-`;
+    msg += `• ${r.name}: *${r.totalQty}* (${crates} Cr + ${loose} Pkt)\n`;
   });
-  navigator.clipboard?.writeText(msg);
+  if (navigator.clipboard) navigator.clipboard.writeText(msg);
   window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
 };
 
-// ---------------- TAB 3: CUSTOMERS & SUBSCRIPTIONS (MILKRIDE STYLE) ----------------
 function renderCustomersView() {
   const q = (document.getElementById('custSearch')?.value || '').toLowerCase();
   const listEl = document.getElementById('customersList');
@@ -493,7 +486,6 @@ window.openPaymentModal = function(custId) {
   renderAll();
 };
 
-// ---------------- TAB 4: PRODUCTS & CATALOG ----------------
 function renderProductsView() {
   const listEl = document.getElementById('productsList');
   listEl.innerHTML = DB.products.map(p => `
@@ -548,7 +540,6 @@ window.saveProductForm = function(existingId) {
   renderAll();
 };
 
-// ---------------- TAB 5: WHATSAPP ORDER IMPORTER & STATEMENTS ----------------
 window.importWhatsAppOrderBox = function() {
   const txt = document.getElementById('waPasteBox').value.trim();
   if (!txt) return alert('Paste the WhatsApp order text first.');
@@ -557,7 +548,6 @@ window.importWhatsAppOrderBox = function() {
     return alert('Could not detect any matching products in that message. Check product names or format.');
   }
 
-  // Match existing customer by phone or name, or auto-create
   let cust = DB.customers.find(c =>
     (parsed.phone && c.phone && c.phone.endsWith(parsed.phone.slice(-10))) ||
     (parsed.custName && c.name.toLowerCase() === parsed.custName.toLowerCase())
@@ -622,29 +612,15 @@ window.sendWhatsAppReceipt = function(custId) {
   const lines = (entry.items || []).map(it => {
     const p = DB.products.find(x => x.id === it.productId);
     return `• ${p ? p.name : it.productId} x ${it.qty} = ₹${(it.qty * it.price).toFixed(0)}`;
-  }).join('
-');
-  const msg = `*${DB.settings.stallName}*
-Date: ${selectedDate}
-Customer: ${c.name}
-${lines}
-Status: ${entry.status.toUpperCase()}
-Cash Paid: ₹${entry.cashCollected || 0}
-*Total Balance Due: ₹${Number(c.balance || 0).toFixed(0)}*
-UPI: ${DB.settings.upiId}`;
+  }).join('\n');
+  const msg = `*${DB.settings.stallName}*\nDate: ${selectedDate}\nCustomer: ${c.name}\n${lines}\nStatus: ${entry.status.toUpperCase()}\nCash Paid: ₹${entry.cashCollected || 0}\n*Total Balance Due: ₹${Number(c.balance || 0).toFixed(0)}*\nUPI: ${DB.settings.upiId}`;
   window.open(`https://wa.me/${c.phone}?text=${encodeURIComponent(msg)}`, '_blank');
 };
 
 window.sendWhatsAppStatement = function(custId) {
   const c = DB.customers.find(x => x.id === custId);
   if (!c) return;
-  const msg = `*${DB.settings.stallName} - Account Statement*
-Dear ${c.name},
-Your current pending milk/dairy balance is *₹${Number(c.balance || 0).toFixed(0)}*.
-
-Pay via GPay / PhonePe / UPI:
-*${DB.settings.upiId}*
-Thank you!`;
+  const msg = `*${DB.settings.stallName} - Account Statement*\nDear ${c.name},\nYour current pending milk/dairy balance is *₹${Number(c.balance || 0).toFixed(0)}*.\n\nPay via GPay / PhonePe / UPI:\n*${DB.settings.upiId}*\nThank you!`;
   window.open(`https://wa.me/${c.phone}?text=${encodeURIComponent(msg)}`, '_blank');
 };
 
@@ -655,7 +631,6 @@ function renderReportsView() {
   document.getElementById('repActiveSubs').textContent = activeSubs;
 }
 
-// ---------------- TAB 6: SETTINGS & MIGRATION ----------------
 function renderSettingsView() {
   document.getElementById('setStallName').value = DB.settings.stallName || '';
   document.getElementById('setWhatsapp').value = DB.settings.whatsappNumber || '';
@@ -704,7 +679,6 @@ window.downloadBackupJSON = function() {
   a.click();
 };
 
-// ---------------- MODAL HELPERS ----------------
 function openModal(title, bodyHtml) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = bodyHtml;
