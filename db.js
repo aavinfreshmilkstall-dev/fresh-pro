@@ -35,9 +35,7 @@ function createInitialDB() {
     },
     products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
     customers: [],
-    // dailyLogs[YYYY-MM-DD] = { generatedAt, entries: { [customerId]: { status: 'pending'|'delivered'|'skipped', items: [{productId, qty, price, isExtra}], cashCollected: 0, note: '' } } }
     dailyLogs: {},
-    // ledger: [{ id, date, customerId, type: 'delivery'|'payment'|'adjustment', amount, note }]
     ledger: []
   };
 }
@@ -72,7 +70,6 @@ function saveDB(newDb = DB, bumpTimestamp = true) {
   if (window.updateSyncBadge) window.updateSyncBadge('unsynced');
 }
 
-// Check if a customer's subscription runs on a given YYYY-MM-DD date
 function isSubActiveOnDate(sub, dateStr) {
   if (!sub || !sub.active) return false;
   if (sub.startDate && dateStr < sub.startDate) return false;
@@ -81,7 +78,7 @@ function isSubActiveOnDate(sub, dateStr) {
   if (sub.pauseFrom && sub.pauseTo && dateStr >= sub.pauseFrom && dateStr <= sub.pauseTo) return false;
 
   const d = new Date(dateStr + 'T00:00:00');
-  const dayOfWeek = d.getDay(); // 0=Sun..6=Sat
+  const dayOfWeek = d.getDay();
   const schedule = sub.schedule || 'daily';
 
   if (schedule === 'daily') return true;
@@ -100,10 +97,11 @@ function isSubActiveOnDate(sub, dateStr) {
 
 function getProductPriceForCustomer(product, customer) {
   if (!product) return 0;
-  return customer && customer.tier === 'wholesale' ? Number(product.wholesalePrice || product.retailPrice) : Number(product.retailPrice);
+  return customer && customer.tier === 'wholesale'
+    ? Number(product.wholesalePrice || product.retailPrice)
+    : Number(product.retailPrice);
 }
 
-// Generate or sync default daily deliveries from active subscriptions for a date
 function syncDailyRouteFromSubscriptions(dateStr) {
   if (!DB.dailyLogs[dateStr]) {
     DB.dailyLogs[dateStr] = { generatedAt: new Date().toISOString(), entries: {} };
@@ -114,7 +112,6 @@ function syncDailyRouteFromSubscriptions(dateStr) {
   DB.customers.forEach(c => {
     if (c.active === false) return;
     const existing = log.entries[c.id];
-    // Preserve existing extra items if already created
     const existingExtras = existing ? (existing.items || []).filter(i => i.isExtra) : [];
 
     const subItems = [];
@@ -142,7 +139,6 @@ function syncDailyRouteFromSubscriptions(dateStr) {
         };
         addedCount++;
       } else if (existing.status === 'pending') {
-        // Refresh subscription items while keeping manual extras intact
         existing.items = [...subItems, ...existingExtras];
       }
     }
@@ -152,7 +148,6 @@ function syncDailyRouteFromSubscriptions(dateStr) {
   return addedCount;
 }
 
-// Compute Morning Load Summary across all non-skipped entries for a date
 function getMorningLoadSummary(dateStr) {
   const log = DB.dailyLogs[dateStr];
   const map = {};
@@ -185,7 +180,6 @@ function getMorningLoadSummary(dateStr) {
   return Object.values(map).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
 }
 
-// Mark delivery status & update customer balance safely (idempotent)
 function setDeliveryStatus(dateStr, customerId, newStatus, cashCollected = null) {
   const log = DB.dailyLogs[dateStr];
   if (!log || !log.entries[customerId]) return;
@@ -195,7 +189,6 @@ function setDeliveryStatus(dateStr, customerId, newStatus, cashCollected = null)
 
   const orderTotal = (entry.items || []).reduce((s, it) => s + (Number(it.qty) * Number(it.price)), 0);
 
-  // Reverse previous delivered accounting if toggling off 'delivered'
   if (entry.status === 'delivered') {
     cust.balance = Number(cust.balance || 0) - Number(entry.billedAmount || orderTotal) + Number(entry.cashCollected || 0);
   }
@@ -215,7 +208,6 @@ function setDeliveryStatus(dateStr, customerId, newStatus, cashCollected = null)
   saveDB(DB);
 }
 
-// Record standalone payment from customer
 function recordCustomerPayment(customerId, amount, note = 'Payment received') {
   const cust = DB.customers.find(c => c.id === customerId);
   if (!cust) return;
@@ -232,18 +224,15 @@ function recordCustomerPayment(customerId, amount, note = 'Payment received') {
   saveDB(DB);
 }
 
-// Import legacy aavin_delivery_db.json backup cleanly into v2 schema
 function importLegacyBackupJSON(jsonObj) {
   if (!jsonObj || typeof jsonObj !== 'object') throw new Error('Invalid JSON file');
 
-  // If already v2 schema
   if (jsonObj.schemaVersion === 2 && Array.isArray(jsonObj.customers)) {
     DB = { ...createInitialDB(), ...jsonObj };
     saveDB(DB);
     return { products: DB.products.length, customers: DB.customers.length };
   }
 
-  // Legacy schema mapping (supports common structures from v1 aavin_delivery_db.json)
   let importedProducts = 0;
   let importedCustomers = 0;
 
@@ -279,7 +268,6 @@ function importLegacyBackupJSON(jsonObj) {
       const street = (oc.street || oc.area || oc.route || 'Unassigned').trim() || 'Unassigned';
       if (!DB.settings.streets.includes(street)) DB.settings.streets.push(street);
 
-      // Map legacy default/subscription items if present
       const subs = [];
       const legacySubs = oc.subscriptions || oc.defaultItems || oc.items || [];
       if (Array.isArray(legacySubs)) {
@@ -320,15 +308,13 @@ function importLegacyBackupJSON(jsonObj) {
   return { products: importedProducts, customers: importedCustomers };
 }
 
-// Parse structured WhatsApp order message from order.html
 function parseWhatsAppOrderText(rawText) {
-  const lines = rawText.split(/?
-/).map(l => l.trim()).filter(Boolean);
+  const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   let custName = '';
   let phone = '';
   let street = 'Unassigned';
   let dateStr = getTodayStr();
-  let mode = 'extra'; // 'extra' or 'subscription'
+  let mode = 'extra';
   const parsedItems = [];
 
   lines.forEach(line => {
@@ -343,14 +329,13 @@ function parseWhatsAppOrderText(rawText) {
       if (/sub/i.test(line)) mode = 'subscription';
     }
     else if (/^[-•*]\s*/.test(line)) {
-      // Format: - [p_id] Product Name x 2 = ₹44  OR  - Product Name x 2
       const idMatch = line.match(/\[([^\]]+)\]/);
-      const qtyMatch = line.match(/x\s*(\d+(?:\.\d+)?)/i);
+      const qtyMatch = line.match(/\bx\s*(\d+(?:\.\d+)?)/i);
       const qty = qtyMatch ? Number(qtyMatch[1]) : 1;
       let prod = null;
       if (idMatch) prod = DB.products.find(p => p.id === idMatch[1]);
       if (!prod) {
-        const cleanName = line.replace(/^[-•*]\s*/, '').replace(/\[[^\]]+\]/, '').split(/x\s*\d/i)[0].trim().toLowerCase();
+        const cleanName = line.replace(/^[-•*]\s*/, '').replace(/\[[^\]]+\]/, '').split(/\bx\s*\d/i)[0].trim().toLowerCase();
         prod = DB.products.find(p => p.name.toLowerCase().includes(cleanName) || cleanName.includes(p.name.toLowerCase()));
       }
       if (prod && qty > 0) {
