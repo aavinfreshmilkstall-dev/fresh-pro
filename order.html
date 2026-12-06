@@ -41,7 +41,6 @@
 
   <main class="container">
 
-    <!-- CUSTOMER PROFILE (SAVED ON DEVICE) -->
     <div class="card">
       <div class="card-title">👤 Your Delivery Details</div>
       <div class="row" style="margin-bottom:8px;">
@@ -63,14 +62,12 @@
       </div>
     </div>
 
-    <!-- MILKRIDE STYLE ACTION SWITCHER -->
     <div class="mode-tabs">
       <div class="mode-tab active" data-mode="extra" onclick="setOrderMode('extra')">➕ One-Time / Extra Order</div>
       <div class="mode-tab" data-mode="subscription" onclick="setOrderMode('subscription')">🔄 Start / Modify Subscription</div>
       <div class="mode-tab" data-mode="manage" onclick="setOrderMode('manage')">⏸️ Pause / Resume / Bill</div>
     </div>
 
-    <!-- MODE 1 & 2: PRODUCT CATALOG PICKER -->
     <div id="catalogSection">
       <div class="card">
         <div class="row">
@@ -107,7 +104,6 @@
       </div>
     </div>
 
-    <!-- MODE 3: MILKRIDE VACATION PAUSE / RESUME / PAY BILL -->
     <div id="manageSection" class="hidden">
       <div class="card">
         <div class="card-title">⏸️ Vacation Pause / Resume Subscription</div>
@@ -166,7 +162,6 @@
     let orderMode = 'extra';
     const cart = {};
 
-    // Tomorrow default date
     const tmr = new Date(Date.now() + 86400000);
     const tmrStr = new Date(tmr.getTime() - tmr.getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
@@ -175,7 +170,6 @@
       document.getElementById('mFromDate').value = tmrStr;
       document.getElementById('mToDate').value = tmrStr;
 
-      // Restore customer info from localStorage
       const saved = JSON.parse(localStorage.getItem('aavin_cust_profile') || '{}');
       if (saved.name) document.getElementById('cName').value = saved.name;
       if (saved.phone) document.getElementById('cPhone').value = saved.phone;
@@ -252,29 +246,17 @@
         const sub = q * it.price;
         total += sub;
         return `- [${it.id}] ${it.name} x ${q} = ₹${sub}`;
-      }).join('
-');
+      }).join('\n');
 
-      const msg = `*AAVIN FRESH MILK STALL ORDER*
-` +
-        `Type: ${orderMode === 'subscription' ? 'New Subscription (' + sched + ')' : 'Extra / One-Time Order'}
-` +
-        `Date: ${dateStr}
-` +
-        `Name: ${p.name}
-` +
-        `Phone: ${p.phone}
-` +
-        `Street: ${p.street}
-` +
-        (p.addr ? `Address: ${p.addr}
-` : '') +
-        `
-*Items:*
-${lines}
-` +
-        `*Estimated Total: ₹${total}*
-` +
+      const msg = `*AAVIN FRESH MILK STALL ORDER*\n` +
+        `Type: ${orderMode === 'subscription' ? 'New Subscription (' + sched + ')' : 'Extra / One-Time Order'}\n` +
+        `Date: ${dateStr}\n` +
+        `Name: ${p.name}\n` +
+        `Phone: ${p.phone}\n` +
+        `Street: ${p.street}\n` +
+        (p.addr ? `Address: ${p.addr}\n` : '') +
+        `\n*Items:*\n${lines}\n` +
+        `*Estimated Total: ₹${total}*\n` +
         (note ? `Note: ${note}` : '');
 
       window.open(`https://wa.me/${STALL_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -287,25 +269,19 @@ ${lines}
       const fromD = document.getElementById('mFromDate').value;
       const toD = document.getElementById('mToDate').value;
 
-      const msg = `*SUBSCRIPTION REQUEST - AAVIN STALL*
-` +
-        `Action: *${action}*
-` +
-        `Name: ${p.name}
-` +
-        `Phone: ${p.phone}
-` +
-        `Street: ${p.street}
-` +
-        `From Date: ${fromD}
-` +
+      const msg = `*SUBSCRIPTION REQUEST - AAVIN STALL*\n` +
+        `Action: *${action}*\n` +
+        `Name: ${p.name}\n` +
+        `Phone: ${p.phone}\n` +
+        `Street: ${p.street}\n` +
+        `From Date: ${fromD}\n` +
         `To Date: ${toD}`;
 
       window.open(`https://wa.me/${STALL_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     function copyUpi() {
-      navigator.clipboard?.writeText(STALL_UPI);
+      if (navigator.clipboard) navigator.clipboard.writeText(STALL_UPI);
       alert('UPI ID copied: ' + STALL_UPI);
     }
   </script>
