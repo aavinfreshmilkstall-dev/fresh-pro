@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Order Fresh Milk & Dairy - Aavin Fresh Milk Stall</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .mode-tab {
+      padding: 10px 6px; border-radius: 10px; border: 1px solid var(--border); background: #fff;
+      font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; color: var(--muted);
+    }
+    .mode-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .prod-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .prod-row:last-child { border-bottom: none; }
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+      background: #f8fafc; font-weight: 800; font-size: 16px; cursor: pointer;
+    }
+    .qty-val { min-width: 24px; text-align: center; font-weight: 800; font-size: 15px; }
+    .upi-box {
+      background: #f0fdf4; border: 1px dashed #16a34a; border-radius: 12px;
+      padding: 12px; margin-top: 10px; text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <h1>🥛 Aavin Fresh Milk Stall</h1>
+      <div class="sub">Doorstep Morning Delivery & Subscription Portal</div>
+    </div>
+    <a class="sync-pill" href="tel:+919894043765">📞 Call Stall</a>
+  </header>
+
+  <main class="container">
+
+    <!-- CUSTOMER PROFILE (SAVED ON DEVICE) -->
+    <div class="card">
+      <div class="card-title">👤 Your Delivery Details</div>
+      <div class="row" style="margin-bottom:8px;">
+        <div class="col"><label>Your Name *</label><input id="cName" placeholder="Enter your name"></div>
+        <div class="col"><label>Mobile / WhatsApp *</label><input id="cPhone" type="tel" placeholder="10-digit mobile"></div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Street / Area</label>
+          <select id="cStreet">
+            <option value="Main Road">Main Road</option>
+            <option value="South Car Street">South Car Street</option>
+            <option value="North Street">North Street</option>
+            <option value="Market Street">Market Street</option>
+            <option value="Other / New Street">Other / New Street</option>
+          </select>
+        </div>
+        <div class="col"><label>Door No / Landmark</label><input id="cAddr" placeholder="Door No, Street"></div>
+      </div>
+    </div>
+
+    <!-- MILKRIDE STYLE ACTION SWITCHER -->
+    <div class="mode-tabs">
+      <div class="mode-tab active" data-mode="extra" onclick="setOrderMode('extra')">➕ One-Time / Extra Order</div>
+      <div class="mode-tab" data-mode="subscription" onclick="setOrderMode('subscription')">🔄 Start / Modify Subscription</div>
+      <div class="mode-tab" data-mode="manage" onclick="setOrderMode('manage')">⏸️ Pause / Resume / Bill</div>
+    </div>
+
+    <!-- MODE 1 & 2: PRODUCT CATALOG PICKER -->
+    <div id="catalogSection">
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <label id="dateLabel">Delivery Date</label>
+            <input type="date" id="cDate">
+          </div>
+          <div class="col" id="schedWrap" style="display:none;">
+            <label>Subscription Frequency</label>
+            <select id="cSchedule">
+              <option value="daily">Daily (Every Morning)</option>
+              <option value="alternate">Alternate Days</option>
+              <option value="weekdays">Mon - Fri (Weekdays)</option>
+              <option value="weekends">Sat - Sun (Weekends)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🛒 Select Milk, Curd & Specials</span>
+          <span class="badge badge-blue" id="cartTotalBadge">Total: ₹0</span>
+        </div>
+        <div id="catalogList"></div>
+      </div>
+
+      <div class="card">
+        <label>Special Instructions (Optional)</label>
+        <input id="cNote" placeholder="e.g., Leave inside milk bag at gate, ring bell...">
+        <button class="btn btn-success btn-block" style="margin-top:12px;font-size:15px;padding:13px;" onclick="sendOrderToWhatsApp()">
+          📲 Send Order on WhatsApp
+        </button>
+      </div>
+    </div>
+
+    <!-- MODE 3: MILKRIDE VACATION PAUSE / RESUME / PAY BILL -->
+    <div id="manageSection" class="hidden">
+      <div class="card">
+        <div class="card-title">⏸️ Vacation Pause / Resume Subscription</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          Going out of town? Pause your daily milk delivery for specific dates so you are not billed.
+        </p>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="col">
+            <label>Action</label>
+            <select id="mAction">
+              <option value="PAUSE">⏸️ Pause Subscription (Vacation)</option>
+              <option value="RESUME">▶️ Resume Subscription</option>
+              <option value="STOP">🛑 Cancel / Stop Subscription</option>
+              <option value="STATEMENT">📄 Request Monthly Bill Statement</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <div class="col"><label>From Date</label><input type="date" id="mFromDate"></div>
+          <div class="col"><label>To Date</label><input type="date" id="mToDate"></div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="sendManageRequestWhatsApp()">📲 Send Subscription Update on WhatsApp</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💳 Quick UPI Bill Payment</div>
+        <p style="font-size:12px;color:var(--muted);">Pay your monthly milk bill directly via GPay / PhonePe / Paytm:</p>
+        <div class="upi-box">
+          <div style="font-size:12px;color:var(--muted);">Official Stall UPI ID</div>
+          <div style="font-size:16px;font-weight:800;margin:4px 0;" id="upiDisplay">nesamani.108-5@okhdfcbank</div>
+          <button class="btn btn-outline btn-sm" onclick="copyUpi()">📋 Copy UPI ID</button>
+          <a class="btn btn-success btn-sm" href="upi://pay?pa=nesamani.108-5@okhdfcbank&pn=Aavin%20Fresh%20Milk%20Stall&cu=INR">⚡ Open UPI App</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const STALL_WHATSAPP = '919894043765';
+    const STALL_UPI = 'nesamani.108-5@okhdfcbank';
+
+    const CATALOG = [
+      { id: 'p_aavin_green', brand: 'Aavin', name: 'Green Magic (500ml)', price: 22 },
+      { id: 'p_aavin_orange', brand: 'Aavin', name: 'Full Cream Orange (500ml)', price: 30 },
+      { id: 'p_aavin_blue', brand: 'Aavin', name: 'Nice Blue (500ml)', price: 20 },
+      { id: 'p_aavin_gold', brand: 'Aavin', name: 'Premium Gold (500ml)', price: 26 },
+      { id: 'p_aavin_curd', brand: 'Aavin', name: 'Aavin Curd (500g)', price: 35 },
+      { id: 'p_heritage_milk', brand: 'Heritage', name: 'Heritage Full Cream (500ml)', price: 31 },
+      { id: 'p_heritage_curd', brand: 'Heritage', name: 'Heritage Curd (400g)', price: 32 },
+      { id: 'p_paneer_200', brand: 'Sri Visaka', name: 'Malai Paneer (200g)', price: 95 },
+      { id: 'p_pbm_mix', brand: 'Sri Visaka', name: 'Paneer Butter Masala Mix', price: 35 },
+      { id: 'p_chettinad_mix', brand: 'Sri Visaka', name: 'Chettinadu Pepper Gravy Mix', price: 35 }
+    ];
+
+    let orderMode = 'extra';
+    const cart = {};
+
+    // Tomorrow default date
+    const tmr = new Date(Date.now() + 86400000);
+    const tmrStr = new Date(tmr.getTime() - tmr.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('cDate').value = tmrStr;
+      document.getElementById('mFromDate').value = tmrStr;
+      document.getElementById('mToDate').value = tmrStr;
+
+      // Restore customer info from localStorage
+      const saved = JSON.parse(localStorage.getItem('aavin_cust_profile') || '{}');
+      if (saved.name) document.getElementById('cName').value = saved.name;
+      if (saved.phone) document.getElementById('cPhone').value = saved.phone;
+      if (saved.street) document.getElementById('cStreet').value = saved.street;
+      if (saved.addr) document.getElementById('cAddr').value = saved.addr;
+
+      renderCatalog();
+    });
+
+    function setOrderMode(mode) {
+      orderMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+      if (mode === 'manage') {
+        document.getElementById('catalogSection').classList.add('hidden');
+        document.getElementById('manageSection').classList.remove('hidden');
+      } else {
+        document.getElementById('catalogSection').classList.remove('hidden');
+        document.getElementById('manageSection').classList.add('hidden');
+        document.getElementById('schedWrap').style.display = mode === 'subscription' ? 'block' : 'none';
+        document.getElementById('dateLabel').textContent = mode === 'subscription' ? 'Start Date' : 'Delivery Date';
+      }
+    }
+
+    function renderCatalog() {
+      const el = document.getElementById('catalogList');
+      let total = 0;
+      el.innerHTML = CATALOG.map(p => {
+        const q = cart[p.id] || 0;
+        total += q * p.price;
+        return `<div class="prod-row">
+          <div>
+            <span class="badge badge-blue">${p.brand}</span> <b>${p.name}</b>
+            <div style="font-size:12px;color:var(--muted);">₹${p.price} / packet</div>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" onclick="updateQty('${p.id}', -1)">−</button>
+            <span class="qty-val">${q}</span>
+            <button class="qty-btn" onclick="updateQty('${p.id}', 1)">+</button>
+          </div>
+        </div>`;
+      }).join('');
+      document.getElementById('cartTotalBadge').textContent = 'Total: ₹' + total;
+    }
+
+    function updateQty(id, delta) {
+      cart[id] = Math.max(0, (cart[id] || 0) + delta);
+      renderCatalog();
+    }
+
+    function saveCustomerProfile() {
+      const profile = {
+        name: document.getElementById('cName').value.trim(),
+        phone: document.getElementById('cPhone').value.trim(),
+        street: document.getElementById('cStreet').value,
+        addr: document.getElementById('cAddr').value.trim()
+      };
+      localStorage.setItem('aavin_cust_profile', JSON.stringify(profile));
+      return profile;
+    }
+
+    function sendOrderToWhatsApp() {
+      const p = saveCustomerProfile();
+      if (!p.name) return alert('Please enter your Name');
+      const items = CATALOG.filter(item => (cart[item.id] || 0) > 0);
+      if (items.length === 0) return alert('Please add at least 1 product');
+
+      const dateStr = document.getElementById('cDate').value || tmrStr;
+      const sched = document.getElementById('cSchedule').value;
+      const note = document.getElementById('cNote').value.trim();
+
+      let total = 0;
+      const lines = items.map(it => {
+        const q = cart[it.id];
+        const sub = q * it.price;
+        total += sub;
+        return `- [${it.id}] ${it.name} x ${q} = ₹${sub}`;
+      }).join('
+');
+
+      const msg = `*AAVIN FRESH MILK STALL ORDER*
+` +
+        `Type: ${orderMode === 'subscription' ? 'New Subscription (' + sched + ')' : 'Extra / One-Time Order'}
+` +
+        `Date: ${dateStr}
+` +
+        `Name: ${p.name}
+` +
+        `Phone: ${p.phone}
+` +
+        `Street: ${p.street}
+` +
+        (p.addr ? `Address: ${p.addr}
+` : '') +
+        `
+*Items:*
+${lines}
+` +
+        `*Estimated Total: ₹${total}*
+` +
+        (note ? `Note: ${note}` : '');
+
+      window.open(`https://wa.me/${STALL_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function sendManageRequestWhatsApp() {
+      const p = saveCustomerProfile();
+      if (!p.name) return alert('Please enter your Name');
+      const action = document.getElementById('mAction').value;
+      const fromD = document.getElementById('mFromDate').value;
+      const toD = document.getElementById('mToDate').value;
+
+      const msg = `*SUBSCRIPTION REQUEST - AAVIN STALL*
+` +
+        `Action: *${action}*
+` +
+        `Name: ${p.name}
+` +
+        `Phone: ${p.phone}
+` +
+        `Street: ${p.street}
+` +
+        `From Date: ${fromD}
+` +
+        `To Date: ${toD}`;
+
+      window.open(`https://wa.me/${STALL_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function copyUpi() {
+      navigator.clipboard?.writeText(STALL_UPI);
+      alert('UPI ID copied: ' + STALL_UPI);
+    }
+  </script>
+</body>
+</html>

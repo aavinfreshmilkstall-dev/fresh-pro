@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aavin Fresh Milk Stall Pro v2</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0369a1">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <h1>🥛 <span id="headerStallName">Aavin Fresh Milk Stall</span></h1>
+      <div class="sub">Pro Delivery & Subscription Manager v2</div>
+    </div>
+    <div class="row" style="gap:6px;">
+      <button id="dboyToggleBtn" class="sync-pill" onclick="toggleDeliveryBoyMode()">🛵 Delivery Mode</button>
+      <button id="syncStatusBtn" class="sync-pill" onclick="triggerDriveAuthAndSync()">☁️ Sync Drive</button>
+    </div>
+  </header>
+
+  <div id="dboyBanner" class="dboy-banner hidden">
+    <span>🛵 DELIVERY BOY MODE ACTIVE (Prices & Admin Locked)</span>
+    <button class="btn btn-warn btn-sm" onclick="toggleDeliveryBoyMode()">Unlock</button>
+  </div>
+
+  <main class="container">
+
+    <!-- VIEW 1: DAILY DELIVERY ROUTE -->
+    <section id="view-route" class="tab-view">
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <label>Delivery Date</label>
+            <input type="date" id="routeDate">
+          </div>
+          <div class="col">
+            <label>Filter by Street</label>
+            <select id="streetFilter" onchange="selectedStreetFilter=this.value;renderRouteView()"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <input type="search" placeholder="🔍 Search customer name or phone..." oninput="searchQuery=this.value.toLowerCase();renderRouteView()">
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi blue"><div class="lbl">Total Stops</div><div class="val" id="kpiTotalStops">0</div></div>
+        <div class="kpi green"><div class="lbl">Delivered</div><div class="val" id="kpiDelivered">0</div></div>
+        <div class="kpi amber"><div class="lbl">Pending</div><div class="val" id="kpiPending">0</div></div>
+        <div class="kpi"><div class="lbl">Cash Collected</div><div class="val" id="kpiCash">₹0</div></div>
+      </div>
+
+      <div id="routeList"></div>
+    </section>
+
+    <!-- VIEW 2: MORNING LOAD COUNTER -->
+    <section id="view-load" class="tab-view hidden">
+      <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="kpi blue"><div class="lbl">Total Packets / Units</div><div class="val" id="loadTotalPackets">0</div></div>
+        <div class="kpi green"><div class="lbl">Total Load Value</div><div class="val" id="loadTotalValue">₹0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📦 Morning Dispatch Load Counter</span>
+          <button class="btn btn-success btn-sm" onclick="copyMorningLoadWhatsApp()">📲 Share Load</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="num">Sub</th>
+                <th class="num">Extra</th>
+                <th class="num">Total (Crates)</th>
+                <th class="num">Value</th>
+              </tr>
+            </thead>
+            <tbody id="morningLoadBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CUSTOMERS & SUBSCRIPTIONS -->
+    <section id="view-customers" class="tab-view hidden">
+      <div class="card">
+        <div class="row">
+          <input type="search" id="custSearch" class="col" placeholder="🔍 Search customer, street, phone..." oninput="renderCustomersView()">
+          <button class="btn btn-primary" onclick="openCustomerModal()">+ Add Customer</button>
+        </div>
+      </div>
+      <div id="customersList"></div>
+    </section>
+
+    <!-- VIEW 4: PRODUCTS & CATALOG -->
+    <section id="view-products" class="tab-view hidden">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+        <b>🥛 Milk, Curd & Readymix Catalog</b>
+        <button class="btn btn-primary btn-sm" onclick="openProductModal()">+ Add Product</button>
+      </div>
+      <div id="productsList"></div>
+    </section>
+
+    <!-- VIEW 5: WHATSAPP ORDER IMPORTER & LEDGER -->
+    <section id="view-reports" class="tab-view hidden">
+      <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="kpi red"><div class="lbl">Total Customer Dues</div><div class="val" id="repReceivable">₹0</div></div>
+        <div class="kpi blue"><div class="lbl">Active Subscriptions</div><div class="val" id="repActiveSubs">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📥 1-Click Import Customer WhatsApp Order</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          Paste the message sent by your customer from <b>order.html</b> below to auto-add their extra items or new subscription:
+        </p>
+        <textarea id="waPasteBox" rows="5" placeholder="Paste customer WhatsApp order message here..."></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn btn-primary btn-block" onclick="importWhatsAppOrderBox()">⚡ Parse & Add to Delivery Route</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 Customer Self-Service Order Link</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          Share your hosted <b>order.html</b> link on WhatsApp status or customer groups so customers can manage subscriptions, pause deliveries, or add extra milk/paneer packets directly.
+        </p>
+        <a href="order.html" target="_blank" class="btn btn-outline btn-block">🌐 Open Customer Order Page (order.html)</a>
+      </div>
+    </section>
+
+    <!-- VIEW 6: SETTINGS & BACKUP MIGRATION -->
+    <section id="view-settings" class="tab-view hidden">
+      <div class="card">
+        <div class="card-title">⚙️ Stall & Sync Configuration</div>
+        <div style="margin-bottom:8px;"><label>Stall Name</label><input id="setStallName"></div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="col"><label>Stall WhatsApp (with 91)</label><input id="setWhatsapp"></div>
+          <div class="col"><label>UPI ID for Payments</label><input id="setUpi"></div>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="col"><label>Delivery Boy Unlock PIN</label><input id="setPin" maxlength="6"></div>
+          <div class="col"><label>Google OAuth Client ID</label><input id="setClientId" placeholder="xxxx.apps.googleusercontent.com"></div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label>Delivery Streets / Areas (comma separated)</label>
+          <input id="setStreets">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveSettingsForm()">💾 Save Settings</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Migrate Old Backup & Export v2 JSON</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          Import your old <code>aavin_delivery_db.json</code> file safely into this new v2 app without touching your old Google Drive file.
+        </p>
+        <div class="row">
+          <label class="btn btn-warn col" style="margin:0;cursor:pointer;">
+            📂 Import Old Backup JSON
+            <input type="file" accept=".json" style="display:none;" onchange="handleLegacyFileUpload(event)">
+          </label>
+          <button class="btn btn-outline col" onclick="downloadBackupJSON()">⬇️ Download v2 Backup</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="route" onclick="switchTab('route')"><span class="ico">🛵</span>Route</button>
+    <button class="nav-btn" data-tab="load" onclick="switchTab('load')"><span class="ico">📦</span>Load</button>
+    <button class="nav-btn owner-only-nav" data-tab="customers" onclick="switchTab('customers')"><span class="ico">👥</span>Customers</button>
+    <button class="nav-btn owner-only-nav" data-tab="products" onclick="switchTab('products')"><span class="ico">🥛</span>Products</button>
+    <button class="nav-btn owner-only-nav" data-tab="reports" onclick="switchTab('reports')"><span class="ico">📲</span>WA Orders</button>
+    <button class="nav-btn owner-only-nav" data-tab="settings" onclick="switchTab('settings')"><span class="ico">⚙️</span>Settings</button>
+  </nav>
+
+  <!-- REUSABLE MODAL -->
+  <div id="appModal" class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="card-title">
+        <span id="modalTitle">Modal</span>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script src="drive.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
